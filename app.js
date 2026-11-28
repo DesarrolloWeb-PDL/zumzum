@@ -362,6 +362,7 @@
     setText('hero-title', club.name);
     setText('footer-name', club.name);
     setText('footer-legal', club.name);
+    setText('footer-watermark', club.siglas || club.slug);
     setText('year', String(new Date().getFullYear()));
 
     setLogo('brand-logo', club.logoUrl, club.name);

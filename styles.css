@@ -90,15 +90,45 @@ a { color: inherit; }
 
 .btn-lg { padding: 15px 30px; font-size: 16px; }
 
-/* ---------- Header (salgueiro: sticky con shrink0.4s ease-in-out) ---------- */
+/* ---------- Header (estilo salgueiro: transparente SOBRE el hero, al
+   scrollear toma fondo y se separa de la imagen) ---------- */
 .site-header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-  transition: background-color 0.4s ease-in-out, box-shadow 0.4s ease-in-out, border-color 0.4s ease-in-out;
+  background: transparent;
+  backdrop-filter: blur(0);
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.4s ease-in-out, box-shadow 0.4s ease-in-out, border-color 0.4s ease-in-out, backdrop-filter 0.4s ease-in-out;
+}
+
+/* Sobre la foto: el nav y el hero son una sola pieza. */
+.site-header .nav a { color: rgba(255, 255, 255, 0.95); }
+
+.site-header .nav a:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.site-header .brand-name {
+  color: #fff;
+  transition: color 0.4s ease-in-out;
+}
+
+.site-header .menu-toggle {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.45);
+  transition: color 0.4s ease-in-out, border-color 0.4s ease-in-out;
+}
+
+/* El menú desplegable siempre es superficie: links en color de marca. */
+.site-header .nav.open a { color: var(--primary); }
+
+.site-header .nav.open a:hover {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
 }
 
 .header-inner {
@@ -109,12 +139,29 @@ a { color: inherit; }
   transition: height 0.4s ease-in-out;
 }
 
+/* Al scrollear: recién ahí cambia de color y se diferencia del hero. */
 .site-header.scrolled {
   background: var(--surface);
+  backdrop-filter: blur(12px);
+  border-bottom-color: var(--border);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
 }
 
 .site-header.scrolled .header-inner { height: 54px; }
+
+.site-header.scrolled .nav a { color: var(--primary); }
+
+.site-header.scrolled .nav a:hover {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.site-header.scrolled .brand-name { color: var(--text); }
+
+.site-header.scrolled .menu-toggle {
+  color: var(--text);
+  border-color: var(--border);
+}
 
 .brand {
   display: flex;
@@ -326,6 +373,9 @@ body[data-hero-style='brand'] .hero-overlay {
 /* ---------- Sections ---------- */
 .section { padding: 72px 0; }
 .section-alt { background: var(--surface); border-block: 1px solid var(--border); }
+
+/* Header fijo: los anclas no deben quedar debajo de él. */
+section[id] { scroll-margin-top: calc(var(--header-h) + 10px); }
 
 .section-head { margin-bottom: 34px; }
 
@@ -542,20 +592,79 @@ a.event-card:hover .event-media img { transform: scale(1.06); }
   color: var(--muted);
 }
 
-/* ---------- Footer ---------- */
+/* ---------- Footer (color de la institución + marca de agua) ---------- */
 .site-footer {
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  padding-top: 48px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    var(--primary) 0%,
+    color-mix(in srgb, var(--primary) 55%, #000) 100%
+  );
+  border-top: none;
+  padding-top: 56px;
+  color: #fff;
+}
+
+.footer-watermark {
+  position: absolute;
+  right: -10px;
+  bottom: -26px;
+  z-index: 0;
+  font-family: var(--font-display);
+  font-size: clamp(96px, 17vw, 240px);
+  line-height: 0.78;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, #fff 8%, transparent);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
 }
 
 .footer-inner {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1.4fr 1fr 1.2fr;
   gap: 32px;
   align-items: start;
   padding-bottom: 36px;
 }
+
+.site-footer .footer-tag { color: rgba(255, 255, 255, 0.7); }
+
+.site-footer .footer-links a { color: rgba(255, 255, 255, 0.78); }
+
+.site-footer .footer-links a:hover { color: #fff; }
+
+.site-footer .footer-app { color: rgba(255, 255, 255, 0.7); }
+
+.site-footer .footer-app:hover { color: #fff; }
+
+.site-footer .footer-bottom {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.site-footer .btn-primary {
+  background: #fff;
+  color: var(--primary);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+.site-footer .btn-primary:hover {
+  background: color-mix(in srgb, #fff 88%, var(--primary));
+}
+
+.site-footer .btn-ghost {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+.site-footer .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
 
 .footer-brand {
   display: flex;
