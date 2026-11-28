@@ -168,6 +168,44 @@
     requestParallax();
   }
 
+  // ---- Redes sociales (iconos en el footer) ----
+  const SOCIAL_ICONS = {
+    instagram:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 2H17.5A4.5 4.5 0 0 1 22 6.5V17.5A4.5 4.5 0 0 1 17.5 22H6.5A4.5 4.5 0 0 1 2 17.5V6.5A4.5 4.5 0 0 1 6.5 2ZM12 6.5A5.5 5.5 0 1 0 12 17.5A5.5 5.5 0 0 0 12 6.5Z"/><path d="M17.2 5.4A1.4 1.4 0 1 0 17.2 8.2A1.4 1.4 0 0 0 17.2 5.4Z"/></svg>',
+    facebook:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5V13.5H16.2L16.6 10.4H13.5V8.4C13.5 7.5 13.75 6.9 15 6.9H16.7V4.15C16.4 4.1 15.4 4 14.25 4C11.85 4 10.2 5.45 10.2 8.15V10.4H7.5V13.5H10.2V21.5H13.5Z"/></svg>',
+    youtube:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 6.2A2.6 2.6 0 0 0 19.8 4.4C18.2 4 12 4 12 4S5.8 4 4.2 4.4A2.6 2.6 0 0 0 2.4 6.2C2 7.85 2 11 2 11S2 14.15 2.4 15.8A2.6 2.6 0 0 0 4.2 17.6C5.8 18 12 18 12 18S18.2 18 19.8 17.6A2.6 2.6 0 0 0 21.6 15.8C22 14.15 22 11 22 11S22 7.85 21.6 6.2ZM10 14.5V7.5L16 11L10 14.5Z"/></svg>',
+    x:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.7 3H20.6L14.2 10.3L21.7 21H15.8L11.2 14.7L5.9 21H3L9.8 13.2L2.6 3H8.6L12.8 8.7L17.7 3ZM16.7 19.3H18.3L7.8 4.6H6.1L16.7 19.3Z"/></svg>',
+    tiktok:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.6 2.5c.4 1.7 1.6 3 3.3 3.2v2.7c-1.2 0-2.5-.4-3.5-1v6.4a5.4 5.4 0 1 1-5.4-5.4c.3 0 .6 0 .9.1v2.8a2.6 2.6 0 1 0 1.8 2.5V2.5h2.9z"/></svg>',
+    whatsapp:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.7c-5.1 0-9.3 4.2-9.3 9.3 0 1.6.4 3.1 1.2 4.5L2.6 21.4l4.9-1.3c1.3.7 2.8 1.1 4.5 1.1 5.1 0 9.3-4.2 9.3-9.3S17.1 2.7 12 2.7Zm0 17c-1.4 0-2.7-.4-3.9-1l-.3-.2-2.9.8.8-2.8-.2-.3c-.8-1.2-1.2-2.6-1.2-4 0-4.2 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5-3.4 7.8-7.5 7.8Zm4.1-5.6c-.2-.1-1.3-.7-1.5-.7-.2-.1-.4-.1-.5.1l-.6.8c-.1.1-.3.1-.4.1-.2 0-.6-.2-1.1-.7-.4-.5-.7-1.1-.8-1.3-.1-.2 0-.4.1-.5l.4-.5c.1-.1.1-.3.2-.4 0-.1 0-.3-.1-.4l-.6-1.4c-.2-.4-.4-.3-.5-.3h-.4c-.2 0-.4.1-.6.3-.2.2-.7.7-.7 1.7s.8 2 1 2.1c.1.1 1.5 2.4 3.7 3.2 1.4.5 2 .6 2.7.5.4-.1 1.3-.5 1.4-1.1.1-.6.1-1 .1-1.1-.1-.1-.2-.2-.4-.3Z"/></svg>',
+  };
+
+  function renderSocial(social) {
+    const wrap = $('footer-social');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const items = (social || []).filter((s) => s && s.url && SOCIAL_ICONS[s.platform]);
+    if (!items.length) {
+      wrap.hidden = true;
+      return;
+    }
+    items.forEach((s) => {
+      const link = document.createElement('a');
+      link.href = s.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = s.platform;
+      link.setAttribute('aria-label', s.platform);
+      link.innerHTML = SOCIAL_ICONS[s.platform];
+      wrap.appendChild(link);
+    });
+    wrap.hidden = false;
+  }
+
   function applyAppearance(appearance) {
     document.documentElement.dataset.theme = appearance.dark ? 'dark' : 'light';
     document.body.dataset.heroStyle = appearance.heroStyle === 'brand' ? 'brand' : 'overlay';
@@ -390,6 +428,7 @@
 
     // Salgueiro-style extras: section parallax covers, hero ticker, reveals.
     applySectionBackgrounds(landing.backgrounds || {});
+    renderSocial(landing.social || []);
     if (stopTicker) stopTicker();
     stopTicker = null;
     const sections = (landing.appearance && landing.appearance.sections) || {};
