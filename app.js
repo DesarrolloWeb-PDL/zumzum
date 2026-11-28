@@ -31,6 +31,143 @@
     }
   }
 
+  const reduceMotion =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- Parallax (hero + fondos de sección): la imagen va60px más lenta ----
+  const parallaxItems = [];
+  function registerParallax(layer) {
+    const parent = layer.parentElement;
+    if (parent) parallaxItems.push({ layer, parent });
+  }
+  let parallaxRaf = 0;
+  function updateParallax() {
+    parallaxRaf = 0;
+    for (const item of parallaxItems) {
+      const rect = item.parent.getBoundingClientRect();
+      if (rect.bottom < -80 || rect.top > window.innerHeight + 80) continue;
+      const p = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height)));
+      item.layer.style.transform = `translate3d(0, ${Math.round(-60 + p * 120)}px, 0)`;
+    }
+  }
+  function requestParallax() {
+    if (reduceMotion || parallaxRaf) return;
+    parallaxRaf = requestAnimationFrame(updateParallax);
+  }
+  window.addEventListener('scroll', requestParallax, { passive: true });
+  window.addEventListener('resize', requestParallax, { passive: true });
+
+  // ---- Header sticky: shrink0.4s al hacer scroll (estilo salgueiro) ----
+  const siteHeader = document.querySelector('.site-header');
+  function updateHeader() {
+    if (siteHeader) siteHeader.classList.toggle('scrolled', window.scrollY > 16);
+  }
+  window.addEventListener('scroll', updateHeader, { passive: true });
+
+  // ---- Reveal on scroll (entrada suave; sin JS nada queda oculto) ----
+  function setupReveal() {
+    if (reduceMotion || !('IntersectionObserver' in window)) return;
+    const targets = document.querySelectorAll(
+      '.section:not([hidden]) .section-head, .event-card, .team-card, .contact-card, .prose'
+    );
+    if (!targets.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    targets.forEach((el) => {
+      el.classList.add('reveal');
+      io.observe(el);
+    });
+  }
+
+  // ---- Ticker de novedades en el hero (titulares rotativos) ----
+  let stopTicker = null;
+  function startTicker(events) {
+    const ticker = $('hero-ticker');
+    const item = $('ticker-item');
+    if (!ticker || !item) return null;
+    const items = events.filter((e) => e.title);
+    if (!items.length) return null;
+
+    let index = 0;
+    const show = () => {
+      const ev = items[index % items.length];
+      item.textContent = '';
+      if (ev.date) {
+        const date = document.createElement('span');
+        date.className = 'ticker-date';
+        date.textContent = `${ev.date} ·`;
+        item.appendChild(date);
+      }
+      item.appendChild(document.createTextNode(ev.title));
+      if (ev.link) {
+        item.href = ev.link;
+        item.target = '_blank';
+        item.rel = 'noopener';
+        item.classList.remove('plain');
+      } else {
+        item.removeAttribute('href');
+        item.classList.add('plain');
+      }
+      ticker.hidden = false;
+    };
+    show();
+
+    if (items.length < 2 || reduceMotion) return () => { ticker.hidden = true; };
+
+    const interval = window.setInterval(() => {
+      item.classList.add('fading');
+      window.setTimeout(() => {
+        index += 1;
+        show();
+        item.classList.remove('fading');
+      }, 400);
+    }, 4500);
+    return () => {
+      window.clearInterval(interval);
+      ticker.hidden = true;
+    };
+  }
+
+  // ---- Fondos de sección con parallax (cover) ----
+  const SECTION_BG = { events: 'eventos', history: 'historia', authorities: 'autoridades', contacts: 'contacto' };
+  function applySectionBackgrounds(backgrounds) {
+    Object.keys(SECTION_BG).forEach((key) => {
+      const section = $(SECTION_BG[key]);
+      if (!section) return;
+      const image = backgrounds && backgrounds[key];
+      let layer = section.querySelector('.cover-layer');
+      if (image) {
+        if (!layer) {
+          layer = document.createElement('div');
+          layer.className = 'cover-layer';
+          section.insertBefore(layer, section.firstChild);
+          const scrim = document.createElement('div');
+          scrim.className = 'cover-scrim';
+          section.insertBefore(scrim, layer.nextSibling);
+          registerParallax(layer);
+        }
+        layer.style.backgroundImage = `url("${image}")`;
+        section.classList.add('has-cover');
+      } else if (layer) {
+        layer.remove();
+        const scrim = section.querySelector('.cover-scrim');
+        if (scrim) scrim.remove();
+        section.classList.remove('has-cover');
+      }
+    });
+    requestParallax();
+  }
+
   function applyAppearance(appearance) {
     document.documentElement.dataset.theme = appearance.dark ? 'dark' : 'light';
     document.body.dataset.heroStyle = appearance.heroStyle === 'brand' ? 'brand' : 'overlay';
@@ -250,6 +387,15 @@
     if (!(landing.authorities || []).length) $('autoridades').hidden = true;
     if (!(landing.contacts || []).length) $('contacto').hidden = true;
 
+    // Salgueiro-style extras: section parallax covers, hero ticker, reveals.
+    applySectionBackgrounds(landing.backgrounds || {});
+    if (stopTicker) stopTicker();
+    stopTicker = null;
+    const sections = (landing.appearance && landing.appearance.sections) || {};
+    if (sections.events !== false) stopTicker = startTicker(landing.events || []);
+    setupReveal();
+    requestParallax();
+
     document.body.classList.add('ready');
   }
 
@@ -282,5 +428,9 @@
   });
 
   $('retry').addEventListener('click', load);
+  updateHeader();
+  const heroBg = $('hero-bg');
+  if (heroBg) registerParallax(heroBg);
+  requestParallax();
   load();
 })();
