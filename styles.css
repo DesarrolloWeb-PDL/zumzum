@@ -250,7 +250,8 @@ a { color: inherit; }
 /* ---------- Hero ---------- */
 .hero {
   position: relative;
-  min-height: clamp(420px, 62vh, 620px);
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -371,11 +372,41 @@ body[data-hero-style='brand'] .hero-overlay {
 .ticker-date { opacity: 0.7; margin-right: 8px; font-weight: 400; }
 
 /* ---------- Sections ---------- */
-.section { padding: 72px 0; }
+.section {
+  position: relative;
+  overflow: hidden;
+  padding: 72px 0;
+}
 .section-alt { background: var(--surface); border-block: 1px solid var(--border); }
 
 /* Header fijo: los anclas no deben quedar debajo de él. */
 section[id] { scroll-margin-top: calc(var(--header-h) + 10px); }
+
+/* El contenido siempre por encima de la marca de agua de la sección. */
+.section > .container {
+  position: relative;
+  z-index: 1;
+}
+
+/* Marca de agua gigante con el nombre de la sección (mismo estilo que el
+   footer): alterna lado izquierdo/derderecho según la posición. */
+.section-name {
+  position: absolute;
+  top: 8px;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: clamp(84px, 13vw, 180px);
+  line-height: 0.8;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--text) 5%, transparent);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.section:nth-of-type(odd) .section-name { left: -8px; }
+.section:nth-of-type(even) .section-name { right: -8px; }
 
 .section-head { margin-bottom: 34px; }
 

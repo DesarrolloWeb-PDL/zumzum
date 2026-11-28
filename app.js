@@ -139,33 +139,174 @@
   }
 
   // ---- Fondos de sección con parallax (cover) ----
+  function setSectionCover(section, image) {
+    let layer = section.querySelector('.cover-layer');
+    if (image) {
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'cover-layer';
+        section.insertBefore(layer, section.firstChild);
+        const scrim = document.createElement('div');
+        scrim.className = 'cover-scrim';
+        section.insertBefore(scrim, layer.nextSibling);
+        registerParallax(layer);
+      }
+      layer.style.backgroundImage = `url("${image}")`;
+      section.classList.add('has-cover');
+    } else if (layer) {
+      layer.remove();
+      const scrim = section.querySelector('.cover-scrim');
+      if (scrim) scrim.remove();
+      section.classList.remove('has-cover');
+    }
+  }
+
   const SECTION_BG = { events: 'eventos', history: 'historia', authorities: 'autoridades', contacts: 'contacto' };
   function applySectionBackgrounds(backgrounds) {
     Object.keys(SECTION_BG).forEach((key) => {
       const section = $(SECTION_BG[key]);
       if (!section) return;
-      const image = backgrounds && backgrounds[key];
-      let layer = section.querySelector('.cover-layer');
-      if (image) {
-        if (!layer) {
-          layer = document.createElement('div');
-          layer.className = 'cover-layer';
-          section.insertBefore(layer, section.firstChild);
-          const scrim = document.createElement('div');
-          scrim.className = 'cover-scrim';
-          section.insertBefore(scrim, layer.nextSibling);
-          registerParallax(layer);
-        }
-        layer.style.backgroundImage = `url("${image}")`;
-        section.classList.add('has-cover');
-      } else if (layer) {
-        layer.remove();
-        const scrim = section.querySelector('.cover-scrim');
-        if (scrim) scrim.remove();
-        section.classList.remove('has-cover');
-      }
+      setSectionCover(section, backgrounds && backgrounds[key]);
     });
     requestParallax();
+  }
+
+  // ---- Secciones: orden, visibilidad, customs, nav y marca de agua ----
+  const BUILTIN_SECTION = {
+    events: 'eventos',
+    history: 'historia',
+    authorities: 'autoridades',
+    contacts: 'contacto',
+  };
+  const BUILTIN_LABEL = {
+    events: 'Eventos',
+    history: 'Historia',
+    authorities: 'Autoridades',
+    contacts: 'Contacto',
+  };
+
+  let currentLanding = null;
+
+  function sectionHasContent(sec) {
+    const landing = currentLanding || {};
+    switch (sec.kind) {
+      case 'events':
+        return (landing.events || []).length > 0;
+      case 'history':
+        return !!(landing.history || '').trim();
+      case 'authorities':
+        return (landing.authorities || []).length > 0;
+      case 'contacts':
+        return (landing.contacts || []).length > 0;
+      default:
+        // Customs: at least a title, a body or an image.
+        return !!(sec.title || (sec.body || '').trim() || sec.image);
+    }
+  }
+
+  function ensureSectionName(section, name) {
+    let wm = section.querySelector('.section-name');
+    if (!name) {
+      if (wm) wm.remove();
+      return;
+    }
+    if (!wm) {
+      wm = document.createElement('div');
+      wm.className = 'section-name';
+      wm.setAttribute('aria-hidden', 'true');
+      section.insertBefore(wm, section.firstChild);
+    }
+    wm.textContent = name;
+  }
+
+  function buildCustomSection(sec) {
+    const section = document.createElement('section');
+    section.id = 'sec-' + sec.id;
+    section.className = 'section';
+    const container = document.createElement('div');
+    container.className = 'container';
+    const head = document.createElement('header');
+    head.className = 'section-head';
+    const title = document.createElement('h2');
+    head.appendChild(title);
+    const prose = document.createElement('div');
+    prose.className = 'prose';
+    container.appendChild(head);
+    container.appendChild(prose);
+    section.appendChild(container);
+    return section;
+  }
+
+  function updateCustomSection(section, sec) {
+    const title = section.querySelector('.section-head h2');
+    if (title) title.textContent = sec.title || '';
+    const prose = section.querySelector('.prose');
+    prose.innerHTML = '';
+    (sec.body || '').split(/\n{2,}/).forEach((chunk) => {
+      if (!chunk.trim()) return;
+      const p = document.createElement('p');
+      p.textContent = chunk.trim();
+      prose.appendChild(p);
+    });
+    setSectionCover(section, sec.image || null);
+  }
+
+  function rebuildNav(list) {
+    const nav = $('nav');
+    if (!nav) return;
+    nav.innerHTML = '';
+    const inicio = document.createElement('a');
+    inicio.href = '#inicio';
+    inicio.textContent = 'Inicio';
+    nav.appendChild(inicio);
+    list.forEach((sec) => {
+      const show = sec.visible !== false && sectionHasContent(sec);
+      if (!show) return;
+      const link = document.createElement('a');
+      link.href = sec.kind === 'custom' ? '#sec-' + sec.id : '#' + BUILTIN_SECTION[sec.kind];
+      link.textContent =
+        sec.kind === 'custom' ? sec.title || 'Sección' : BUILTIN_LABEL[sec.kind];
+      if (sec.kind !== 'custom') link.setAttribute('data-nav-section', sec.kind);
+      nav.appendChild(link);
+    });
+  }
+
+  function applySections(list) {
+    const main = document.querySelector('main');
+    if (!main || !Array.isArray(list) || !list.length) return;
+    let visibleIndex = 0;
+    list.forEach((sec) => {
+      let section = null;
+      if (sec.kind === 'custom') {
+        section = document.getElementById('sec-' + sec.id);
+        const isNew = !section;
+        if (isNew) section = buildCustomSection(sec);
+        updateCustomSection(section, sec);
+      } else {
+        section = $(BUILTIN_SECTION[sec.kind]);
+      }
+      if (!section) return;
+
+      const show = sec.visible !== false && sectionHasContent(sec);
+      section.hidden = !show;
+      ensureSectionName(
+        section,
+        sec.kind === 'custom' ? sec.title || '' : BUILTIN_LABEL[sec.kind]
+      );
+      if (show) {
+        section.classList.toggle('section-alt', visibleIndex % 2 === 1);
+        visibleIndex += 1;
+      }
+      // Reorder inside <main>: hero (first child) never moves.
+      main.appendChild(section);
+
+      // Footer links follow visibility for built-ins.
+      document.querySelectorAll(`[data-nav-section="${sec.kind}"]`).forEach((link) => {
+        if (link.closest('#nav')) return; // nav is rebuilt below
+        link.hidden = !show;
+      });
+    });
+    rebuildNav(list);
   }
 
   // ---- Redes sociales (iconos en el footer) ----
@@ -427,8 +568,26 @@
     if (!(landing.contacts || []).length) $('contacto').hidden = true;
 
     // Salgueiro-style extras: section parallax covers, hero ticker, reveals.
+    currentLanding = landing;
     applySectionBackgrounds(landing.backgrounds || {});
     renderSocial(landing.social || []);
+    // Effective list: from the API, or the legacy default (appearance visibility)
+    // so ordering/watermarks/nav also work before the API carries `sections`.
+    const sectionList =
+      Array.isArray(landing.sections) && landing.sections.length
+        ? landing.sections
+        : ['events', 'history', 'authorities', 'contacts'].map((kind) => {
+            const legacy = (landing.appearance && landing.appearance.sections) || {};
+            return {
+              id: kind,
+              kind,
+              visible: legacy[kind] !== false,
+              title: '',
+              body: '',
+              image: null,
+            };
+          });
+    applySections(sectionList);
     if (stopTicker) stopTicker();
     stopTicker = null;
     const sections = (landing.appearance && landing.appearance.sections) || {};
@@ -452,19 +611,19 @@
     }
   }
 
-  // Mobile menu.
+  // Mobile menu (delegated: nav links are rebuilt per section list).
   $('menu-toggle').addEventListener('click', () => {
     const nav = $('nav');
     const open = nav.classList.toggle('open');
     $('menu-toggle').setAttribute('aria-expanded', String(open));
     $('menu-toggle').textContent = open ? '✕' : '☰';
   });
-  document.querySelectorAll('#nav a').forEach((link) => {
-    link.addEventListener('click', () => {
+  $('nav').addEventListener('click', (event) => {
+    if (event.target.closest('a')) {
       $('nav').classList.remove('open');
       $('menu-toggle').setAttribute('aria-expanded', 'false');
       $('menu-toggle').textContent = '☰';
-    });
+    }
   });
 
   $('retry').addEventListener('click', load);
